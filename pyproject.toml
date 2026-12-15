@@ -1,0 +1,10 @@
+[project]
+name = "slimstack-examples"
+version = "0.1.0"
+requires-python = ">=3.14"
+dependencies = [
+    "slimstack",
+]
+
+[tool.uv.sources]
+slimstack = { path = "../slimstack", editable = true }
