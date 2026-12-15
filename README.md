@@ -17,7 +17,7 @@ This repository hosts standalone example applications that demonstrate how to co
 
 | Project | Status | Description |
 | --- | --- | --- |
-| [`basic-rag-chatbot`](basic-rag-chatbot/README.md) | Phase 2 Complete (Ingestion) | Terminal-based RAG chatbot with PDF/TXT/Markdown ingestion, persistent Chroma vector storage, grounded responses with source attribution, and conversation memory. |
+| [`basic-rag-chatbot`](basic-rag-chatbot/README.md) | Phase 4 Complete (Interactive Chat) | Terminal-based RAG chatbot with PDF/TXT/Markdown ingestion, persistent Chroma vector storage, grounded responses with source attribution, and bounded conversation memory. |
 
 *(More SlimStack example projects will be added here over time.)*
 
@@ -60,6 +60,6 @@ uv sync
 
 1. **Phase 1 — Repository Audit & Architecture Planning (Complete):** Verified SlimStack `0.1.0` (`1b12b6f`) public APIs, selected dependencies, and documented the target architecture.
 2. **Phase 2 — Document Ingestion Pipeline (Complete):** Implemented configuration, document discovery, `PDFLoader`/`TextLoader`/`MarkdownLoader` loading, `RecursiveTextChunker`/`MarkdownChunker` chunking, `OpenAIEmbeddings` + persistent `ChromaVectorStore` indexing, `ingest` CLI, and unit/integration tests.
-3. **Phase 3 — Retrieval, Generation & Memory:** Wire `Retrieval.search()`, `Model.astream()`, and `ConversationBufferWindowMemory` for grounded responses with source attribution.
-4. **Phase 4 — Interactive CLI:** Build the terminal chat loop with streaming output and clean resource shutdown.
+3. **Phase 3 — Retrieval & Answer Generation (Complete):** Implemented `RetrievalService`, context builder, grounded `AnswerGenerator` (`Model`), `RAGChatbot.ask()`, structured `SourceReference` attribution, and `ask` CLI command.
+4. **Phase 4 — Conversation Memory & Interactive CLI (Complete):** Integrated `ConversationBufferWindowMemory`, follow-up retrieval enrichment, and the interactive `chat` CLI (`/help`, `/sources`, `/clear`, `/exit`).
 5. **Phase 5 — Testing & CI:** Add end-to-end tests and GitHub Actions workflow.

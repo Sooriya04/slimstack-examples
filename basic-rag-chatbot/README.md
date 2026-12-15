@@ -2,7 +2,7 @@
 
 A terminal-based Retrieval-Augmented Generation (RAG) chatbot built with [SlimStack](https://github.com/Sooriya04/slimstack).
 
-**Current Status:** Phase 2 complete (Document Ingestion Pipeline). Question answering and interactive chat will be added in Phases 3 and 4.
+**Current Status:** Phase 4 complete (Conversation Memory & Interactive Chat CLI). End-to-end packaging/CI polish will be added in Phase 5.
 
 ---
 
@@ -45,6 +45,14 @@ cp .env.example .env
 | `SLIMSTACK_BASE_URL` | `https://api.openai.com/v1` | Base URL for the API |
 | `SLIMSTACK_EMBED_MODEL` | `text-embedding-3-small` | Embedding model name |
 | `SLIMSTACK_EMBED_BATCH_SIZE` | `64` | Number of chunks per embedding batch request |
+| `SLIMSTACK_CHAT_MODEL` | `gpt-4o-mini` | Chat completion model name |
+| `TEMPERATURE` | `0.1` | Sampling temperature for answer generation |
+| `STREAM` | `false` | Enable streaming deltas in `AnswerGenerator` |
+| `TOP_K` | `5` | Maximum number of chunks retrieved per question |
+| `SCORE_THRESHOLD` | *(unset)* | Optional minimum similarity score filter |
+| `MAX_CONTEXT_CHARS` | `6000` | Maximum character budget for retrieved context |
+| `MEMORY_WINDOW` | `5` | Number of recent user-assistant turns retained in session memory |
+| `SHOW_SOURCES` | `true` | Automatically print supporting sources after answers |
 | `CHROMA_COLLECTION` | `rag_documents` | Chroma collection name |
 | `CHROMA_PATH` | `./storage` | Local directory for persistent Chroma storage |
 | `DOCUMENTS_DIR` | `./documents` | Directory scanned for source documents |
@@ -84,26 +92,63 @@ Optional overrides:
 PYTHONPATH=src uv run python -m rag_chatbot.cli ingest --documents-dir ./documents --storage-dir ./storage
 ```
 
-## 9. Storage Behavior
+## 9. Retrieval & Question-Answering Architecture
+
+1. **Retrieval (`retrieval.py`):** `RetrievalService` opens the existing persistent Chroma collection (failing explicitly if storage is missing, the collection is empty, or `SLIMSTACK_EMBED_MODEL` mismatches the collection metadata) and queries via SlimStack `Retrieval.search()`.
+2. **Context Construction (`generation.py`):** `build_context()` deduplicates retrieved chunks, wraps each chunk in `<document_chunk>` delimiters (treating document text as untrusted data), and enforces `MAX_CONTEXT_CHARS` without truncating the user question.
+3. **Answer Generation (`generation.py`):** `AnswerGenerator` sends a strict grounding system prompt + user prompt to SlimStack `Model.agenerate()` (or `Model.astream()`), instructing the model to rely only on retrieved context and report insufficient evidence when applicable.
+4. **Source Attribution (`retrieval.py` & `chatbot.py`):** `RAGChatbot.ask()` returns a structured `ChatbotAnswer` with `sources: list[SourceReference]` containing only metadata actually present (`file_name`, `source`, `page_number`, `chunk_index`, `score`).
+
+## 10. How to Ask Questions (CLI)
+
+After ingesting documents, ask a single question:
+
+```bash
+PYTHONPATH=src uv run python -m rag_chatbot.cli ask "What is this research paper about?"
+```
+
+Optional overrides: `--storage-dir ./storage`, `--top-k 5`, `--env-file .env`.
+
+If no chunks pass `TOP_K` / `SCORE_THRESHOLD`, the chatbot returns an insufficient-context message with no fabricated sources.
+
+## 11. Interactive Chat & Conversation Memory
+
+1. **Memory (`conversation.py`):** `ConversationManager` wraps SlimStack's `ConversationBufferWindowMemory(k=memory_window * 2)` so history is bounded in-session without a separate database. Failed or incomplete exchanges are never saved.
+2. **Follow-up Handling (`chatbot.py` & `generation.py`):** Short or anaphoric follow-up questions (e.g., *"What are its limitations?"*) are enriched with the prior user turn for vector search without extra LLM calls, while bounded conversation history is passed to `Model.agenerate()` alongside the freshly retrieved `<document_chunk>` context.
+3. **Interactive CLI (`cli.py`):** Start a session with:
+
+```bash
+PYTHONPATH=src uv run python -m rag_chatbot.cli chat
+```
+
+Available in-session commands:
+- `/help` — Show available commands
+- `/sources` — Show sources from the previous answer
+- `/clear` — Clear conversation history
+- `/exit` — Exit the chatbot (also handles Ctrl+C and EOF gracefully)
+
+## 12. Storage Behavior
 
 - Vectors, document text, and primitive metadata are persisted automatically to `CHROMA_PATH` (`./storage` by default) via `ChromaVectorStore`.
 - Re-ingesting unchanged files updates existing records in place via deterministic chunk IDs.
 - **Known limitation:** If a previously ingested file is shortened or deleted, stale trailing chunk IDs are not automatically pruned because SlimStack's `VectorStore.delete(ids)` accepts record IDs rather than metadata filters.
 
-## 10. Troubleshooting
+## 13. Troubleshooting
 
 - **`OPENAI_API_KEY is required`:** Ensure `OPENAI_API_KEY` is exported or present in `.env`.
 - **`Documents directory does not exist`:** Create `./documents` or pass `--documents-dir <path>`.
+- **`Vector storage directory not found` / `Collection ... does not exist`:** Run `ingest` before running `ask`.
+- **`Embedding model mismatch`:** Re-ingest into a fresh collection/storage directory if you change `SLIMSTACK_EMBED_MODEL`.
 - **Empty PDF pages:** Scanned image-only PDFs produce empty text; blank chunks are skipped automatically.
 
-## 11. Current Implementation Status
+## 14. Current Implementation Status
 
 - Phase 1: Repository Audit & Architecture Planning — Complete
 - Phase 2: Document Ingestion Pipeline — Complete
-- Phase 3: Retrieval, Generation & Conversation Memory — Pending
-- Phase 4: Interactive Chat CLI — Pending
+- Phase 3: Retrieval, Grounded Generation & Single-Question CLI — Complete
+- Phase 4: Conversation Memory & Interactive Chat CLI — Complete
 - Phase 5: End-to-End Tests & CI — Pending
 
-## 12. What Comes in Phase 3
+## 15. What Comes in Phase 5
 
-Phase 3 will add semantic retrieval (`Retrieval.search()`), grounded LLM responses with source citations (`Model.astream()`), and bounded conversation history (`ConversationBufferWindowMemory`).
+Phase 5 will finalize end-to-end verification, packaging polish, and CI workflows.

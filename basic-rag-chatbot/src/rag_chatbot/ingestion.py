@@ -207,6 +207,7 @@ async def ingest_documents(
         active_store = vectorstore or ChromaVectorStore(
             collection_name=settings.chroma_collection,
             path=settings.storage_dir,
+            collection_metadata={"embedding_model": settings.embedding_model},
         )
         retrieval = Retrieval(embedder=active_embedder, vectorstore=active_store)
 

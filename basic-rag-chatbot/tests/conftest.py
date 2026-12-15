@@ -16,12 +16,14 @@ class FakeEmbedder:
     def __init__(self, dim: int = 4) -> None:
         self._dim = dim
         self.calls: list[list[str]] = []
+        self.query_calls: list[str] = []
 
     @property
     def dimensions(self) -> int | None:
         return self._dim
 
     async def embed_query(self, text: str) -> list[float]:
+        self.query_calls.append(text)
         return self._vec(text)
 
     async def embed_documents(self, texts: Sequence[str]) -> list[list[float]]:
