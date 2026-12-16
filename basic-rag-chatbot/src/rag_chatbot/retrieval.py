@@ -117,6 +117,10 @@ def _open_existing_chroma_store(settings: Settings) -> tuple[ChromaVectorStore, 
         raise StorageNotFoundError(
             f"Vector storage directory not found: {settings.storage_dir}. Run 'ingest' first."
         )
+    if not (settings.storage_dir / "chroma.sqlite3").is_file():
+        raise StorageNotFoundError(
+            f"No initialized Chroma database found in {settings.storage_dir}. Run 'ingest' first."
+        )
 
     try:
         client = chromadb.PersistentClient(path=str(settings.storage_dir))
@@ -165,13 +169,7 @@ class RetrievalService:
         vectorstore: VectorStore | None = None,
     ) -> None:
         self._settings = settings
-        self._owns_embedder = embedder is None
-        self._embedder: Embedder = embedder or OpenAIEmbeddings(
-            model=settings.embedding_model,
-            api_key=settings.openai_api_key,
-            base_url=settings.base_url,
-            batch_size=settings.embedding_batch_size,
-        )
+        # Open/validate existing Chroma storage before constructing an owned HTTP embedder client.
         if vectorstore is not None:
             self._vectorstore: VectorStore = vectorstore
             self._indexed_count: int | None = None
@@ -179,6 +177,14 @@ class RetrievalService:
             store, count = _open_existing_chroma_store(settings)
             self._vectorstore = store
             self._indexed_count = count
+
+        self._owns_embedder = embedder is None
+        self._embedder: Embedder = embedder or OpenAIEmbeddings(
+            model=settings.embedding_model,
+            api_key=settings.openai_api_key,
+            base_url=settings.base_url,
+            batch_size=settings.embedding_batch_size,
+        )
         self._retrieval = Retrieval(embedder=self._embedder, vectorstore=self._vectorstore)
 
     @property

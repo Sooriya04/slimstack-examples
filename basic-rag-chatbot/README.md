@@ -2,7 +2,7 @@
 
 A terminal-based Retrieval-Augmented Generation (RAG) chatbot built with [SlimStack](https://github.com/Sooriya04/slimstack).
 
-**Current Status:** Phase 4 complete (Conversation Memory & Interactive Chat CLI). End-to-end packaging/CI polish will be added in Phase 5.
+**Current Status:** Phase 5 complete (End-to-End Testing, Audit & Production Readiness).
 
 ---
 
@@ -18,17 +18,18 @@ This example demonstrates how to build a local, persistent document ingestion pi
 
 ## 3. Installation
 
-From the `slimstack-examples` workspace root:
+From the `slimstack-examples` workspace root (recommended — links local `../slimstack` in editable mode):
 
 ```bash
 uv sync
 ```
 
-Or install `basic-rag-chatbot` directly in editable mode:
+Or in an isolated virtual environment (note: `slimstack>=0.1.0` must be installed from the local `slimstack` checkout until `0.1.0` is published on PyPI):
 
 ```bash
 cd basic-rag-chatbot
-uv pip install -e .
+uv venv
+uv pip install -e ../../slimstack[chroma,pdf] -e .
 ```
 
 ## 4. Environment Configuration
@@ -47,7 +48,7 @@ cp .env.example .env
 | `SLIMSTACK_EMBED_BATCH_SIZE` | `64` | Number of chunks per embedding batch request |
 | `SLIMSTACK_CHAT_MODEL` | `gpt-4o-mini` | Chat completion model name |
 | `TEMPERATURE` | `0.1` | Sampling temperature for answer generation |
-| `STREAM` | `false` | Enable streaming deltas in `AnswerGenerator` |
+| `STREAM` | `false` | Reserved setting (`AnswerGenerator.generate_stream()` supports streaming; CLI uses non-streaming `ask()`) |
 | `TOP_K` | `5` | Maximum number of chunks retrieved per question |
 | `SCORE_THRESHOLD` | *(unset)* | Optional minimum similarity score filter |
 | `MAX_CONTEXT_CHARS` | `6000` | Maximum character budget for retrieved context |
@@ -83,13 +84,13 @@ Place `.pdf`, `.txt`, or `.md` files (including nested subdirectories) inside `.
 From `basic-rag-chatbot/` (with `OPENAI_API_KEY` set or in `.env`):
 
 ```bash
-PYTHONPATH=src uv run python -m rag_chatbot.cli ingest
+PYTHONPATH=src uv run --project .. python -m rag_chatbot.cli ingest
 ```
 
 Optional overrides:
 
 ```bash
-PYTHONPATH=src uv run python -m rag_chatbot.cli ingest --documents-dir ./documents --storage-dir ./storage
+PYTHONPATH=src uv run --project .. python -m rag_chatbot.cli ingest --documents-dir ./documents --storage-dir ./storage
 ```
 
 ## 9. Retrieval & Question-Answering Architecture
@@ -104,7 +105,7 @@ PYTHONPATH=src uv run python -m rag_chatbot.cli ingest --documents-dir ./documen
 After ingesting documents, ask a single question:
 
 ```bash
-PYTHONPATH=src uv run python -m rag_chatbot.cli ask "What is this research paper about?"
+PYTHONPATH=src uv run --project .. python -m rag_chatbot.cli ask "What is this research paper about?"
 ```
 
 Optional overrides: `--storage-dir ./storage`, `--top-k 5`, `--env-file .env`.
@@ -118,7 +119,7 @@ If no chunks pass `TOP_K` / `SCORE_THRESHOLD`, the chatbot returns an insufficie
 3. **Interactive CLI (`cli.py`):** Start a session with:
 
 ```bash
-PYTHONPATH=src uv run python -m rag_chatbot.cli chat
+PYTHONPATH=src uv run --project .. python -m rag_chatbot.cli chat
 ```
 
 Available in-session commands:
@@ -147,8 +148,11 @@ Available in-session commands:
 - Phase 2: Document Ingestion Pipeline — Complete
 - Phase 3: Retrieval, Grounded Generation & Single-Question CLI — Complete
 - Phase 4: Conversation Memory & Interactive Chat CLI — Complete
-- Phase 5: End-to-End Tests & CI — Pending
+- Phase 5: End-to-End Tests & Production Readiness Audit — Complete
 
-## 15. What Comes in Phase 5
+## 15. Known Limitations
 
-Phase 5 will finalize end-to-end verification, packaging polish, and CI workflows.
+- `slimstack>=0.1.0` is not yet published on PyPI (`0.0.1` is on PyPI), so isolated installs require `../slimstack[chroma,pdf]`.
+- Conversation history is session-scoped in memory and does not persist across CLI restarts.
+- Shortened or deleted source files leave stale trailing chunk IDs in Chroma until the collection directory is cleared and re-ingested.
+- `chromadb` emits a Python 3.14 `DeprecationWarning` for `asyncio.iscoroutinefunction` inside its telemetry module.
