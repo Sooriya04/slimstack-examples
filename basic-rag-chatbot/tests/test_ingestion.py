@@ -15,16 +15,27 @@ from tests.conftest import FakeEmbedder, make_minimal_pdf
 
 
 def test_discover_documents_filters_and_sorts(tmp_path: Path) -> None:
+    (tmp_path / "README.md").write_text(
+        "<!-- slimstack-examples:folder-readme -->\n# Folder Guide\n",
+        encoding="utf-8",
+    )
     (tmp_path / "b.txt").write_text("b", encoding="utf-8")
     (tmp_path / "a.md").write_text("# a", encoding="utf-8")
     (tmp_path / "c.pdf").write_bytes(make_minimal_pdf())
     (tmp_path / "ignore.png").write_bytes(b"png")
     (tmp_path / "subdir").mkdir()
     (tmp_path / "subdir" / "nested.txt").write_text("nested", encoding="utf-8")
+    (tmp_path / "subdir" / "README.md").write_text("# Real project doc", encoding="utf-8")
 
     found = discover_documents(tmp_path)
 
-    assert [p.name for p in found] == ["a.md", "b.txt", "c.pdf", "nested.txt"]
+    assert [p.relative_to(tmp_path).as_posix() for p in found] == [
+        "a.md",
+        "b.txt",
+        "c.pdf",
+        "subdir/README.md",
+        "subdir/nested.txt",
+    ]
 
 
 def test_discover_documents_empty_and_missing(tmp_path: Path) -> None:

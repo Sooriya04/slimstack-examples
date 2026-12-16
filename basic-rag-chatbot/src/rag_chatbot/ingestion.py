@@ -49,6 +49,20 @@ class IngestionResult(BaseModel):
     errors: dict[Path, str] = Field(default_factory=dict)
 
 
+_FOLDER_README_MARKER = "<!-- slimstack-examples:folder-readme -->"
+
+
+def _is_folder_readme(path: Path, documents_dir: Path) -> bool:
+    """Return True only for the repository's own documents/README.md guide."""
+    if path != documents_dir / "README.md":
+        return False
+    try:
+        with path.open("r", encoding="utf-8") as handle:
+            return handle.readline().strip() == _FOLDER_README_MARKER
+    except OSError:
+        return False
+
+
 def discover_documents(
     documents_dir: Path,
     supported_extensions: Sequence[str] = (".pdf", ".txt", ".md"),
@@ -63,7 +77,9 @@ def discover_documents(
     discovered = [
         path
         for path in documents_dir.rglob("*")
-        if path.is_file() and path.suffix.lower() in allowed
+        if path.is_file()
+        and path.suffix.lower() in allowed
+        and not _is_folder_readme(path, documents_dir)
     ]
     return sorted(discovered, key=lambda p: p.as_posix())
 

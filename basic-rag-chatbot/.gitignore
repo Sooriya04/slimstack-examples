@@ -5,5 +5,7 @@ __pycache__/
 .env
 storage/*
 !storage/.gitkeep
+!storage/README.md
 documents/*
 !documents/.gitkeep
+!documents/README.md
