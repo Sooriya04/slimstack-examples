@@ -5,6 +5,7 @@ from personal_assistant.config import Settings, load_settings
 from personal_assistant.tools import (
     ALL_TOOLS,
     CALCULATOR_TOOLS,
+    FILE_TOOLS,
     RANDOM_TOOLS,
     TEXT_TOOLS,
     TIME_TOOLS,
@@ -22,11 +23,13 @@ from personal_assistant.tools import (
     get_text_stats,
     get_timezone_info,
     list_supported_units,
+    read_file,
 )
 
 __all__ = [
     "ALL_TOOLS",
     "CALCULATOR_TOOLS",
+    "FILE_TOOLS",
     "RANDOM_TOOLS",
     "TEXT_TOOLS",
     "TIME_TOOLS",
@@ -47,4 +50,5 @@ __all__ = [
     "get_timezone_info",
     "list_supported_units",
     "load_settings",
+    "read_file",
 ]

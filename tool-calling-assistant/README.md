@@ -2,7 +2,7 @@
 
 An example project built with [SlimStack](https://github.com/Sooriya04/slimstack) demonstrating an autonomous tool-calling assistant using `@tool`, `ToolRegistry`, `Agent`, `ConversationBufferWindowMemory`, and local Ollama.
 
-**Status:** Complete (13 local `@tool` utilities + `Agent` loop + `ask`/`chat` CLI).
+**Status:** Level 2 in progress (14 local `@tool` utilities + `Agent` loop + `ask`/`chat` CLI).
 
 ## Structure
 
@@ -21,6 +21,7 @@ tool-calling-assistant/
 │       └── tools/
 │           ├── __init__.py
 │           ├── calculator_tools.py
+│           ├── file_tools.py
 │           ├── random_tools.py
 │           ├── text_tools.py
 │           ├── time_tools.py
@@ -28,13 +29,14 @@ tool-calling-assistant/
 └── tests/
     ├── test_assistant.py
     ├── test_calculator_tools.py
+    ├── test_file_tools.py
     ├── test_random_tools.py
     ├── test_text_tools.py
     ├── test_time_tools.py
     └── test_unit_tools.py
 ```
 
-## Tools (`ALL_TOOLS` — 13 `@tool` functions)
+## Tools (`ALL_TOOLS` — 14 `@tool` functions)
 
 | Module | Tools |
 | --- | --- |
@@ -43,6 +45,7 @@ tool-calling-assistant/
 | `text_tools.py` | `count_words`, `count_characters`, `get_text_stats` |
 | `calculator_tools.py` | `calculate` (safe AST evaluator, no `eval()`) |
 | `random_tools.py` | `generate_random_number`, `generate_password` (stdlib `secrets`) |
+| `file_tools.py` | `read_file(path)` (UTF-8 text files, 100 KB safety cap) |
 
 ## Configuration (Ollama Default)
 

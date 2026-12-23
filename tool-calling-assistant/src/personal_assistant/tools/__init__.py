@@ -1,6 +1,7 @@
 """Tool collections for the SlimStack personal assistant."""
 
 from personal_assistant.tools.calculator_tools import CALCULATOR_TOOLS, calculate
+from personal_assistant.tools.file_tools import FILE_TOOLS, read_file
 from personal_assistant.tools.random_tools import (
     RANDOM_TOOLS,
     generate_password,
@@ -26,11 +27,19 @@ from personal_assistant.tools.unit_tools import (
     list_supported_units,
 )
 
-ALL_TOOLS = [*TIME_TOOLS, *UNIT_TOOLS, *TEXT_TOOLS, *CALCULATOR_TOOLS, *RANDOM_TOOLS]
+ALL_TOOLS = [
+    *TIME_TOOLS,
+    *UNIT_TOOLS,
+    *TEXT_TOOLS,
+    *CALCULATOR_TOOLS,
+    *RANDOM_TOOLS,
+    *FILE_TOOLS,
+]
 
 __all__ = [
     "ALL_TOOLS",
     "CALCULATOR_TOOLS",
+    "FILE_TOOLS",
     "RANDOM_TOOLS",
     "TEXT_TOOLS",
     "TIME_TOOLS",
@@ -48,4 +57,5 @@ __all__ = [
     "get_text_stats",
     "get_timezone_info",
     "list_supported_units",
+    "read_file",
 ]

@@ -18,9 +18,9 @@ from personal_assistant.tools import ALL_TOOLS
 
 SYSTEM_PROMPT = (
     "You are a concise, helpful personal assistant with access to local tools "
-    "(date/time, unit conversion, text statistics, calculator, random number, and password generator). "
+    "(date/time, unit conversion, text statistics, calculator, random number, password generator, and file reading). "
     "Use the appropriate tool whenever the user asks for current time/date, conversions, "
-    "text counts/stats, math calculations, random numbers, or passwords. "
+    "text counts/stats, math calculations, random numbers, passwords, or reading a local file. "
     "Return tool results accurately without modifying generated passwords or numbers."
 )
 
