@@ -1,0 +1,50 @@
+"""Tool-calling personal assistant package built on SlimStack."""
+
+from personal_assistant.assistant import PersonalAssistant
+from personal_assistant.config import Settings, load_settings
+from personal_assistant.tools import (
+    ALL_TOOLS,
+    CALCULATOR_TOOLS,
+    RANDOM_TOOLS,
+    TEXT_TOOLS,
+    TIME_TOOLS,
+    UNIT_TOOLS,
+    calculate,
+    convert_unit,
+    count_characters,
+    count_words,
+    generate_password,
+    generate_random_number,
+    get_current_date,
+    get_current_datetime,
+    get_current_day,
+    get_current_time,
+    get_text_stats,
+    get_timezone_info,
+    list_supported_units,
+)
+
+__all__ = [
+    "ALL_TOOLS",
+    "CALCULATOR_TOOLS",
+    "RANDOM_TOOLS",
+    "TEXT_TOOLS",
+    "TIME_TOOLS",
+    "UNIT_TOOLS",
+    "PersonalAssistant",
+    "Settings",
+    "calculate",
+    "convert_unit",
+    "count_characters",
+    "count_words",
+    "generate_password",
+    "generate_random_number",
+    "get_current_date",
+    "get_current_datetime",
+    "get_current_day",
+    "get_current_time",
+    "get_text_stats",
+    "get_timezone_info",
+    "list_supported_units",
+    "load_settings",
+]

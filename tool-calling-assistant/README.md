@@ -1,0 +1,84 @@
+# Tool-Calling Personal Assistant
+
+An example project built with [SlimStack](https://github.com/Sooriya04/slimstack) demonstrating an autonomous tool-calling assistant using `@tool`, `ToolRegistry`, `Agent`, `ConversationBufferWindowMemory`, and local Ollama.
+
+**Status:** Complete (13 local `@tool` utilities + `Agent` loop + `ask`/`chat` CLI).
+
+## Structure
+
+```text
+tool-calling-assistant/
+├── README.md
+├── pyproject.toml
+├── .env.example
+├── .gitignore
+├── src/
+│   └── personal_assistant/
+│       ├── __init__.py
+│       ├── config.py
+│       ├── assistant.py
+│       ├── cli.py
+│       └── tools/
+│           ├── __init__.py
+│           ├── calculator_tools.py
+│           ├── random_tools.py
+│           ├── text_tools.py
+│           ├── time_tools.py
+│           └── unit_tools.py
+└── tests/
+    ├── test_assistant.py
+    ├── test_calculator_tools.py
+    ├── test_random_tools.py
+    ├── test_text_tools.py
+    ├── test_time_tools.py
+    └── test_unit_tools.py
+```
+
+## Tools (`ALL_TOOLS` — 13 `@tool` functions)
+
+| Module | Tools |
+| --- | --- |
+| `time_tools.py` | `get_current_time`, `get_current_date`, `get_current_datetime`, `get_current_day`, `get_timezone_info` |
+| `unit_tools.py` | `convert_unit` (`length`, `weight`, `volume`, `speed`, `time`, `data` [1024-based], `temperature`), `list_supported_units` |
+| `text_tools.py` | `count_words`, `count_characters`, `get_text_stats` |
+| `calculator_tools.py` | `calculate` (safe AST evaluator, no `eval()`) |
+| `random_tools.py` | `generate_random_number`, `generate_password` (stdlib `secrets`) |
+
+## Configuration (Ollama Default)
+
+Defaults in `.env.example` target local Ollama's OpenAI-compatible endpoint:
+
+```bash
+cp .env.example .env
+```
+
+```env
+OPENAI_API_KEY=ollama
+SLIMSTACK_BASE_URL=http://localhost:11434/v1
+SLIMSTACK_CHAT_MODEL=phi4-mini
+TEMPERATURE=0.2
+MAX_ITERATIONS=6
+MEMORY_WINDOW=5
+```
+
+Any OpenAI-compatible endpoint works by overriding `SLIMSTACK_BASE_URL`, `OPENAI_API_KEY`, and `SLIMSTACK_CHAT_MODEL`.
+
+## CLI Usage
+
+Run from `tool-calling-assistant/`:
+
+```bash
+# Single prompt
+PYTHONPATH=src uv run --project .. python -m personal_assistant.cli ask "Generate a 16-character password"
+
+# Interactive chat (/help, /tools, /clear, /exit)
+PYTHONPATH=src uv run --project .. python -m personal_assistant.cli chat
+```
+
+## Running Tests
+
+From the `slimstack-examples` workspace root (zero network calls or live Ollama required):
+
+```bash
+uv run pytest tool-calling-assistant/tests -v
+```

@@ -18,6 +18,7 @@ This repository hosts standalone example applications that demonstrate how to co
 | Project | Status | Description |
 | --- | --- | --- |
 | [`basic-rag-chatbot`](basic-rag-chatbot/README.md) | Phase 5 Complete (Audited & Ready) | Terminal-based RAG chatbot with PDF/TXT/Markdown ingestion, persistent Chroma vector storage, grounded responses with source attribution, and bounded conversation memory. |
+| [`tool-calling-assistant`](tool-calling-assistant/README.md) | Complete (13 tools + Agent CLI) | Tool-calling personal assistant built with SlimStack `Agent`, `@tool`, `ToolRegistry`, `ConversationBufferWindowMemory`, and local Ollama defaults. |
 
 *(More SlimStack example projects will be added here over time.)*
 
