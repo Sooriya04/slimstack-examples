@@ -8,7 +8,7 @@ from pathlib import Path
 
 import httpx
 import pytest
-from slimstack import ApprovalPolicy, Model
+from slimstack import ApprovalPolicy, InMemoryCheckpointStore, Model
 
 from personal_assistant import (
     ALL_TOOLS,
@@ -103,7 +103,12 @@ async def test_hitl_approve_deletes_file(tmp_path: Path) -> None:
         client=client,
     )
     try:
-        async with PersonalAssistant(settings, model=model, approval_policy=policy) as bot:
+        async with PersonalAssistant(
+            settings,
+            model=model,
+            approval_policy=policy,
+            checkpoint_store=InMemoryCheckpointStore(),
+        ) as bot:
             res = await bot.ask(f"Delete {target}")
     finally:
         await client.aclose()
@@ -129,7 +134,12 @@ async def test_hitl_reject_keeps_file_and_reports_rejection(tmp_path: Path) -> N
         client=client,
     )
     try:
-        async with PersonalAssistant(settings, model=model, approval_policy=policy) as bot:
+        async with PersonalAssistant(
+            settings,
+            model=model,
+            approval_policy=policy,
+            checkpoint_store=InMemoryCheckpointStore(),
+        ) as bot:
             res = await bot.ask(f"Delete {target}")
     finally:
         await client.aclose()
@@ -154,13 +164,23 @@ async def test_hitl_cancel_and_auto_approve(tmp_path: Path) -> None:
         client=client,
     )
     try:
-        async with PersonalAssistant(settings, model=model, approval_policy=cancel_policy) as bot:
+        async with PersonalAssistant(
+            settings,
+            model=model,
+            approval_policy=cancel_policy,
+            checkpoint_store=InMemoryCheckpointStore(),
+        ) as bot:
             res = await bot.ask(f"Delete {target}")
         assert res.termination_reason == "cancelled"
         assert target.exists()
 
         auto_policy = TerminalApprovalPolicy(auto_approve=True)
-        async with PersonalAssistant(settings, model=model, approval_policy=auto_policy) as bot:
+        async with PersonalAssistant(
+            settings,
+            model=model,
+            approval_policy=auto_policy,
+            checkpoint_store=InMemoryCheckpointStore(),
+        ) as bot:
             res2 = await bot.ask(f"Delete {target}")
         assert res2.termination_reason == "completed"
         assert not target.exists()

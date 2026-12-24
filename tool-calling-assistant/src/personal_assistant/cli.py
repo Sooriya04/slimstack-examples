@@ -9,7 +9,13 @@ import sys
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
-from slimstack import AgentTerminationError, AgentTimeoutError, ModelError
+from slimstack import (
+    AgentTerminationError,
+    AgentTimeoutError,
+    CheckpointError,
+    CheckpointSummary,
+    ModelError,
+)
 
 from personal_assistant.approval import TerminalApprovalPolicy
 from personal_assistant.assistant import PersonalAssistant
@@ -18,6 +24,7 @@ from personal_assistant.config import load_settings
 HELP_TEXT = """Available commands:
   /help   Show this help message
   /tools  List registered tools
+  /runs   List saved checkpointed runs
   /clear  Clear conversation history
   /exit   Exit the assistant"""
 
@@ -60,6 +67,46 @@ def _build_parser() -> argparse.ArgumentParser:
         default=Path(".env"),
         help="Path to .env file (default: .env).",
     )
+
+    runs_parser = subparsers.add_parser(
+        "runs",
+        help="List saved checkpointed runs and paused HITL approvals.",
+    )
+    runs_parser.add_argument(
+        "--status",
+        type=str,
+        default=None,
+        help="Optional status filter (e.g., failed, cancelled, awaiting_approval, completed).",
+    )
+    runs_parser.add_argument(
+        "--limit",
+        type=int,
+        default=20,
+        help="Maximum number of runs to show (default: 20).",
+    )
+    runs_parser.add_argument(
+        "--env-file",
+        type=Path,
+        default=Path(".env"),
+        help="Path to .env file (default: .env).",
+    )
+
+    resume_parser = subparsers.add_parser(
+        "resume",
+        help="Resume a paused approval or interrupted/failed run by run_id.",
+    )
+    resume_parser.add_argument("run_id", type=str, help="Run ID to resume.")
+    resume_parser.add_argument(
+        "--yes",
+        action="store_true",
+        help="Auto-approve destructive tool calls without prompting.",
+    )
+    resume_parser.add_argument(
+        "--env-file",
+        type=Path,
+        default=Path(".env"),
+        help="Path to .env file (default: .env).",
+    )
     return parser
 
 
@@ -68,6 +115,33 @@ def _print_tools(assistant: PersonalAssistant) -> None:
     for t in assistant.registry.list_tools():
         first_line = (t.description or "").splitlines()[0] if t.description else ""
         print(f"  - {t.name}: {first_line}")
+
+
+def _format_summary(s: CheckpointSummary) -> str:
+    return (
+        f"  - {s.run_id} | status={s.status} | iter={s.iteration} | "
+        f"tools={s.tool_executions} | pending={s.pending_tool_count} | updated={s.updated_at}"
+    )
+
+
+async def _print_runs(
+    assistant: PersonalAssistant,
+    *,
+    status: str | None = None,
+    limit: int = 20,
+) -> None:
+    runs = await assistant.list_runs(status=status, limit=limit)  # type: ignore[arg-type]
+    pending = await assistant.list_pending_approvals(limit=limit)
+    if pending:
+        print("Awaiting approval:")
+        for s in pending:
+            print(_format_summary(s))
+    if not runs:
+        print("No saved runs found.")
+        return
+    print("Saved runs:")
+    for s in runs:
+        print(_format_summary(s))
 
 
 async def _run_ask(args: argparse.Namespace) -> int:
@@ -86,7 +160,50 @@ async def _run_ask(args: argparse.Namespace) -> int:
         policy = TerminalApprovalPolicy(auto_approve=args.yes)
         async with PersonalAssistant(settings, approval_policy=policy) as assistant:
             result = await assistant.ask(prompt)
-    except (ModelError, AgentTerminationError, AgentTimeoutError, ValueError) as exc:
+    except (ModelError, AgentTerminationError, AgentTimeoutError, CheckpointError, ValueError) as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 1
+
+    if result.termination_reason == "cancelled":
+        print("Operation cancelled.", file=sys.stderr)
+        return 130
+    print(result.content or "")
+    return 0
+
+
+async def _run_runs(args: argparse.Namespace) -> int:
+    try:
+        settings = load_settings(env_file=args.env_file)
+    except ValueError as exc:
+        print(f"Configuration error: {exc}", file=sys.stderr)
+        return 1
+
+    try:
+        async with PersonalAssistant(settings) as assistant:
+            await _print_runs(assistant, status=args.status, limit=args.limit)
+    except (CheckpointError, ValueError) as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 1
+    return 0
+
+
+async def _run_resume(args: argparse.Namespace) -> int:
+    run_id = args.run_id.strip()
+    if not run_id:
+        print("Error: run_id must not be empty.", file=sys.stderr)
+        return 1
+
+    try:
+        settings = load_settings(env_file=args.env_file)
+    except ValueError as exc:
+        print(f"Configuration error: {exc}", file=sys.stderr)
+        return 1
+
+    try:
+        policy = TerminalApprovalPolicy(auto_approve=args.yes)
+        async with PersonalAssistant(settings, approval_policy=policy) as assistant:
+            result = await assistant.resume(run_id)
+    except (ModelError, AgentTerminationError, AgentTimeoutError, CheckpointError, ValueError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 1
 
@@ -137,6 +254,14 @@ async def run_chat_loop(
             _print_tools(assistant)
             print()
             continue
+        if cmd == "/runs":
+            print()
+            try:
+                await _print_runs(assistant)
+            except (CheckpointError, ValueError) as exc:
+                print(f"Error: {exc}", file=sys.stderr)
+            print()
+            continue
         if cmd == "/clear":
             await assistant.clear_history()
             print("\nConversation history cleared.\n")
@@ -144,7 +269,7 @@ async def run_chat_loop(
 
         try:
             result = await assistant.ask(text)
-        except (ModelError, AgentTerminationError, AgentTimeoutError, ValueError) as exc:
+        except (ModelError, AgentTerminationError, AgentTimeoutError, CheckpointError, ValueError) as exc:
             print(f"\nError: {exc}\n", file=sys.stderr)
             continue
 
@@ -165,7 +290,7 @@ async def _run_chat(args: argparse.Namespace) -> int:
         policy = TerminalApprovalPolicy(auto_approve=args.yes)
         async with PersonalAssistant(settings, approval_policy=policy) as assistant:
             return await run_chat_loop(assistant)
-    except (ModelError, ValueError) as exc:
+    except (ModelError, CheckpointError, ValueError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 1
 
@@ -185,6 +310,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             return asyncio.run(_run_ask(args))
         if args.command == "chat":
             return asyncio.run(_run_chat(args))
+        if args.command == "runs":
+            return asyncio.run(_run_runs(args))
+        if args.command == "resume":
+            return asyncio.run(_run_resume(args))
     except KeyboardInterrupt:
         print("\nOperation cancelled.", file=sys.stderr)
         return 130

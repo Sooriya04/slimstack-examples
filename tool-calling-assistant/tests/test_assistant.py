@@ -8,7 +8,7 @@ from pathlib import Path
 
 import httpx
 import pytest
-from slimstack import Model
+from slimstack import InMemoryCheckpointStore, Model
 
 from personal_assistant.assistant import PersonalAssistant
 from personal_assistant.cli import main as cli_main
@@ -96,7 +96,9 @@ async def test_agent_executes_tool_and_chat_cli_commands(
     )
 
     try:
-        async with PersonalAssistant(settings, model=model) as assistant:
+        async with PersonalAssistant(
+            settings, model=model, checkpoint_store=InMemoryCheckpointStore()
+        ) as assistant:
             res = await assistant.ask("What is 6 * 7?")
             assert "6 * 7 = 42" in (res.content or "")
             assert res.iterations == 2

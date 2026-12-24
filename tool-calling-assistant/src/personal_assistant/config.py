@@ -22,6 +22,7 @@ class Settings(BaseModel):
     temperature: float = Field(default=0.2, ge=0.0, le=2.0)
     max_iterations: int = Field(default=6, gt=0)
     memory_window: int = Field(default=5, gt=0)
+    checkpoint_db_path: Path = Path("./checkpoints.db")
 
     @field_validator("openai_api_key", "base_url", "chat_model")
     @classmethod
@@ -66,6 +67,7 @@ def load_settings(
         ("TEMPERATURE", "temperature", float),
         ("MAX_ITERATIONS", "max_iterations", int),
         ("MEMORY_WINDOW", "memory_window", int),
+        ("CHECKPOINT_DB_PATH", "checkpoint_db_path", Path),
     )
 
     for env_key, field_name, caster in mapping:

@@ -2,7 +2,7 @@
 
 An example project built with [SlimStack](https://github.com/Sooriya04/slimstack) demonstrating an autonomous tool-calling assistant using `@tool`, `ToolRegistry`, `Agent`, `ConversationBufferWindowMemory`, and local Ollama.
 
-**Status:** Level 4 complete (33 local `@tool` utilities + HITL approval + `Agent` loop + `ask`/`chat` CLI).
+**Status:** Level 5 complete (33 local `@tool` utilities + HITL approval + SQLite checkpointing/resume + `Agent` loop + CLI).
 
 ## Structure
 
@@ -33,6 +33,7 @@ tool-calling-assistant/
 └── tests/
     ├── test_approval.py
     ├── test_assistant.py
+    ├── test_checkpoints.py
     ├── test_calculator_tools.py
     ├── test_file_tools.py
     ├── test_fs_tools.py
@@ -74,6 +75,7 @@ TEMPERATURE=0.2
 MAX_ITERATIONS=6
 MEMORY_WINDOW=5
 ASSISTANT_DB_PATH=./assistant.db
+CHECKPOINT_DB_PATH=./checkpoints.db
 ```
 
 Any OpenAI-compatible endpoint works by overriding `SLIMSTACK_BASE_URL`, `OPENAI_API_KEY`, and `SLIMSTACK_CHAT_MODEL`.
@@ -87,6 +89,18 @@ Destructive tools are marked `@tool(requires_approval=True)`:
 
 By default, `TerminalApprovalPolicy` prompts `[y]es / [n]o / [c]ancel` with the tool name and JSON arguments before executing any of these tools via SlimStack's `Agent.resume(...)`. Pass `--yes` to `ask` or `chat` to auto-approve.
 
+## Checkpointing & Restart Resume (`SQLiteCheckpointStore`)
+
+Every run automatically snapshots turn boundaries (`AgentState`) and paused HITL approvals (`InterruptedRunState`) into `CHECKPOINT_DB_PATH` (`./checkpoints.db`, gitignored via `*.db`).
+
+```bash
+# List saved runs and any runs awaiting approval
+PYTHONPATH=src uv run --project .. python -m personal_assistant.cli runs
+
+# Resume a paused approval or failed/cancelled run after restarting the CLI
+PYTHONPATH=src uv run --project .. python -m personal_assistant.cli resume <run_id>
+```
+
 ## CLI Usage
 
 Run from `tool-calling-assistant/`:
@@ -95,7 +109,7 @@ Run from `tool-calling-assistant/`:
 # Single prompt (add --yes to skip approval prompts)
 PYTHONPATH=src uv run --project .. python -m personal_assistant.cli ask "Generate a 16-character password"
 
-# Interactive chat (/help, /tools, /clear, /exit; add --yes to skip approval prompts)
+# Interactive chat (/help, /tools, /runs, /clear, /exit; add --yes to skip approval prompts)
 PYTHONPATH=src uv run --project .. python -m personal_assistant.cli chat
 ```
 
