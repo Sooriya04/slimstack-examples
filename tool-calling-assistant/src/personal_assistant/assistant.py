@@ -7,6 +7,7 @@ from typing import Any
 from slimstack import (
     Agent,
     AgentResult,
+    ApprovalPolicy,
     ConversationBufferWindowMemory,
     Model,
     RetryPolicy,
@@ -36,6 +37,7 @@ class PersonalAssistant:
         *,
         model: Model | None = None,
         registry: ToolRegistry | None = None,
+        approval_policy: ApprovalPolicy | None = None,
     ) -> None:
         self._settings = settings
         self._owns_model = model is None
@@ -47,6 +49,9 @@ class PersonalAssistant:
         )
         self.registry = registry if registry is not None else ToolRegistry(ALL_TOOLS)
         self._memory = ConversationBufferWindowMemory(k=settings.memory_window * 2)
+        self._approval_policy = approval_policy
+        # Keep agent.approval_policy=None so approve/reject/edit/cancel all go through
+        # the explicit resume loop below instead of pausing after a partial evaluation.
         self.agent = Agent(
             model=self._model,
             tools=self.registry,
@@ -60,11 +65,24 @@ class PersonalAssistant:
         return self._settings.memory_window
 
     async def ask(self, prompt: str) -> AgentResult:
-        """Run one tool-calling Agent turn for the given user prompt."""
+        """Run one tool-calling Agent turn, resolving any HITL approvals via policy."""
         cleaned = prompt.strip()
         if not cleaned:
             raise ValueError("Prompt must not be empty.")
-        return await self.agent.run(cleaned, temperature=self._settings.temperature)
+        result = await self.agent.run(cleaned, temperature=self._settings.temperature)
+
+        while (
+            result.awaiting_approval
+            and result.pending_approval is not None
+            and result.pending_state is not None
+            and self._approval_policy is not None
+        ):
+            decisions = await self._approval_policy.evaluate(result.pending_approval)
+            if decisions is None:
+                return result
+            result = await self.agent.resume(result.pending_state, decisions)
+
+        return result
 
     async def clear_history(self) -> None:
         """Clear session conversation memory."""

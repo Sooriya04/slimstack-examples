@@ -91,7 +91,7 @@ def append_to_file(path: str, content: str) -> str:
     return f"Appended {len(content.encode('utf-8'))} bytes to {path.strip()}"
 
 
-@tool
+@tool(requires_approval=True)
 def edit_file(path: str, old_text: str, new_text: str) -> str:
     """Replace an exact unique substring inside a UTF-8 file (use new_text='' to delete).
 
@@ -119,7 +119,7 @@ def edit_file(path: str, old_text: str, new_text: str) -> str:
     return f"{action} 1 match in {path.strip()}"
 
 
-@tool
+@tool(requires_approval=True)
 def delete_file(path: str) -> str:
     """Delete a single local file (rejects directories).
 

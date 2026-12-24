@@ -205,7 +205,7 @@ def update_item(
     return json.dumps(_row_to_dict(row))
 
 
-@tool
+@tool(requires_approval=True)
 def delete_item(id: int) -> str:
     """Delete an item from the SQLite database by its integer ID.
 

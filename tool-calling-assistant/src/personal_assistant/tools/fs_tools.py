@@ -83,7 +83,7 @@ def file_info(path: str) -> str:
     )
 
 
-@tool
+@tool(requires_approval=True)
 def move_file(src: str, dst: str) -> str:
     """Move or rename a file (rejects directories; creates destination parent dirs).
 

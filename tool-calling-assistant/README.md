@@ -2,7 +2,7 @@
 
 An example project built with [SlimStack](https://github.com/Sooriya04/slimstack) demonstrating an autonomous tool-calling assistant using `@tool`, `ToolRegistry`, `Agent`, `ConversationBufferWindowMemory`, and local Ollama.
 
-**Status:** Level 3 complete (33 local `@tool` utilities + `Agent` loop + `ask`/`chat` CLI).
+**Status:** Level 4 complete (33 local `@tool` utilities + HITL approval + `Agent` loop + `ask`/`chat` CLI).
 
 ## Structure
 
@@ -15,6 +15,7 @@ tool-calling-assistant/
 ├── src/
 │   └── personal_assistant/
 │       ├── __init__.py
+│       ├── approval.py
 │       ├── config.py
 │       ├── assistant.py
 │       ├── cli.py
@@ -30,6 +31,7 @@ tool-calling-assistant/
 │           ├── time_tools.py
 │           └── unit_tools.py
 └── tests/
+    ├── test_approval.py
     ├── test_assistant.py
     ├── test_calculator_tools.py
     ├── test_file_tools.py
@@ -76,15 +78,24 @@ ASSISTANT_DB_PATH=./assistant.db
 
 Any OpenAI-compatible endpoint works by overriding `SLIMSTACK_BASE_URL`, `OPENAI_API_KEY`, and `SLIMSTACK_CHAT_MODEL`.
 
+## Safety / HITL Approval (`approval.py`)
+
+Destructive tools are marked `@tool(requires_approval=True)`:
+- `edit_file`, `delete_file` (`file_tools.py`)
+- `move_file` (`fs_tools.py`)
+- `delete_item` (`sqlite_tools.py`)
+
+By default, `TerminalApprovalPolicy` prompts `[y]es / [n]o / [c]ancel` with the tool name and JSON arguments before executing any of these tools via SlimStack's `Agent.resume(...)`. Pass `--yes` to `ask` or `chat` to auto-approve.
+
 ## CLI Usage
 
 Run from `tool-calling-assistant/`:
 
 ```bash
-# Single prompt
+# Single prompt (add --yes to skip approval prompts)
 PYTHONPATH=src uv run --project .. python -m personal_assistant.cli ask "Generate a 16-character password"
 
-# Interactive chat (/help, /tools, /clear, /exit)
+# Interactive chat (/help, /tools, /clear, /exit; add --yes to skip approval prompts)
 PYTHONPATH=src uv run --project .. python -m personal_assistant.cli chat
 ```
 

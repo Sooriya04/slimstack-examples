@@ -1,5 +1,6 @@
 """Tool-calling personal assistant package built on SlimStack."""
 
+from personal_assistant.approval import TerminalApprovalPolicy
 from personal_assistant.assistant import PersonalAssistant
 from personal_assistant.config import Settings, load_settings
 from personal_assistant.tools import (
@@ -63,6 +64,7 @@ __all__ = [
     "UNIT_TOOLS",
     "PersonalAssistant",
     "Settings",
+    "TerminalApprovalPolicy",
     "add_item",
     "append_to_file",
     "calculate",

@@ -11,6 +11,7 @@ from pathlib import Path
 
 from slimstack import AgentTerminationError, AgentTimeoutError, ModelError
 
+from personal_assistant.approval import TerminalApprovalPolicy
 from personal_assistant.assistant import PersonalAssistant
 from personal_assistant.config import load_settings
 
@@ -36,6 +37,11 @@ def _build_parser() -> argparse.ArgumentParser:
     ask_parser = subparsers.add_parser("ask", help="Run a single prompt through the assistant.")
     ask_parser.add_argument("prompt", type=str, help="Prompt or question for the assistant.")
     ask_parser.add_argument(
+        "--yes",
+        action="store_true",
+        help="Auto-approve destructive tool calls without prompting.",
+    )
+    ask_parser.add_argument(
         "--env-file",
         type=Path,
         default=Path(".env"),
@@ -43,6 +49,11 @@ def _build_parser() -> argparse.ArgumentParser:
     )
 
     chat_parser = subparsers.add_parser("chat", help="Start an interactive assistant session.")
+    chat_parser.add_argument(
+        "--yes",
+        action="store_true",
+        help="Auto-approve destructive tool calls without prompting.",
+    )
     chat_parser.add_argument(
         "--env-file",
         type=Path,
@@ -72,12 +83,16 @@ async def _run_ask(args: argparse.Namespace) -> int:
         return 1
 
     try:
-        async with PersonalAssistant(settings) as assistant:
+        policy = TerminalApprovalPolicy(auto_approve=args.yes)
+        async with PersonalAssistant(settings, approval_policy=policy) as assistant:
             result = await assistant.ask(prompt)
     except (ModelError, AgentTerminationError, AgentTimeoutError, ValueError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 1
 
+    if result.termination_reason == "cancelled":
+        print("Operation cancelled.", file=sys.stderr)
+        return 130
     print(result.content or "")
     return 0
 
@@ -133,6 +148,9 @@ async def run_chat_loop(
             print(f"\nError: {exc}\n", file=sys.stderr)
             continue
 
+        if result.termination_reason == "cancelled":
+            print("\nAction cancelled.\n")
+            continue
         print(f"\nAssistant: {result.content or ''}\n")
 
 
@@ -144,7 +162,8 @@ async def _run_chat(args: argparse.Namespace) -> int:
         return 1
 
     try:
-        async with PersonalAssistant(settings) as assistant:
+        policy = TerminalApprovalPolicy(auto_approve=args.yes)
+        async with PersonalAssistant(settings, approval_policy=policy) as assistant:
             return await run_chat_loop(assistant)
     except (ModelError, ValueError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
