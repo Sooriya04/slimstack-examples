@@ -24,6 +24,20 @@ from personal_assistant.tools.random_tools import (
     generate_password,
     generate_random_number,
 )
+from personal_assistant.tools.sql_analyst_tools import (
+    SQL_ANALYST_TOOLS,
+    describe_table,
+    list_tables,
+    run_query,
+)
+from personal_assistant.tools.sqlite_tools import (
+    SQLITE_CRUD_TOOLS,
+    add_item,
+    delete_item,
+    get_summary,
+    list_items,
+    update_item,
+)
 from personal_assistant.tools.text_tools import (
     TEXT_TOOLS,
     count_characters,
@@ -44,6 +58,8 @@ from personal_assistant.tools.unit_tools import (
     list_supported_units,
 )
 
+SQLITE_TOOLS = [*SQLITE_CRUD_TOOLS, *SQL_ANALYST_TOOLS]
+
 ALL_TOOLS = [
     *TIME_TOOLS,
     *UNIT_TOOLS,
@@ -52,6 +68,7 @@ ALL_TOOLS = [
     *RANDOM_TOOLS,
     *FILE_TOOLS,
     *FS_TOOLS,
+    *SQLITE_TOOLS,
 ]
 
 __all__ = [
@@ -60,9 +77,13 @@ __all__ = [
     "FILE_TOOLS",
     "FS_TOOLS",
     "RANDOM_TOOLS",
+    "SQLITE_CRUD_TOOLS",
+    "SQLITE_TOOLS",
+    "SQL_ANALYST_TOOLS",
     "TEXT_TOOLS",
     "TIME_TOOLS",
     "UNIT_TOOLS",
+    "add_item",
     "append_to_file",
     "calculate",
     "convert_unit",
@@ -72,6 +93,8 @@ __all__ = [
     "create_dir",
     "create_file",
     "delete_file",
+    "delete_item",
+    "describe_table",
     "edit_file",
     "file_info",
     "find_files",
@@ -81,11 +104,16 @@ __all__ = [
     "get_current_datetime",
     "get_current_day",
     "get_current_time",
+    "get_summary",
     "get_text_stats",
     "get_timezone_info",
     "list_dir",
+    "list_items",
     "list_supported_units",
+    "list_tables",
     "move_file",
     "read_file",
+    "run_query",
     "search_in_file",
+    "update_item",
 ]

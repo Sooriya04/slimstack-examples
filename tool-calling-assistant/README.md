@@ -2,7 +2,7 @@
 
 An example project built with [SlimStack](https://github.com/Sooriya04/slimstack) demonstrating an autonomous tool-calling assistant using `@tool`, `ToolRegistry`, `Agent`, `ConversationBufferWindowMemory`, and local Ollama.
 
-**Status:** Level 2 complete (25 local `@tool` utilities + `Agent` loop + `ask`/`chat` CLI).
+**Status:** Level 3 complete (33 local `@tool` utilities + `Agent` loop + `ask`/`chat` CLI).
 
 ## Structure
 
@@ -24,6 +24,8 @@ tool-calling-assistant/
 │           ├── file_tools.py
 │           ├── fs_tools.py
 │           ├── random_tools.py
+│           ├── sql_analyst_tools.py
+│           ├── sqlite_tools.py
 │           ├── text_tools.py
 │           ├── time_tools.py
 │           └── unit_tools.py
@@ -33,12 +35,14 @@ tool-calling-assistant/
     ├── test_file_tools.py
     ├── test_fs_tools.py
     ├── test_random_tools.py
+    ├── test_sql_analyst_tools.py
+    ├── test_sqlite_tools.py
     ├── test_text_tools.py
     ├── test_time_tools.py
     └── test_unit_tools.py
 ```
 
-## Tools (`ALL_TOOLS` — 25 `@tool` functions)
+## Tools (`ALL_TOOLS` — 33 `@tool` functions)
 
 | Module | Tools |
 | --- | --- |
@@ -49,6 +53,8 @@ tool-calling-assistant/
 | `random_tools.py` | `generate_random_number`, `generate_password` (stdlib `secrets`) |
 | `file_tools.py` | `read_file`, `create_file`, `append_to_file`, `edit_file`, `delete_file`, `search_in_file` |
 | `fs_tools.py` | `list_dir`, `create_dir`, `file_info`, `move_file`, `copy_file`, `find_files` |
+| `sqlite_tools.py` | `add_item`, `list_items`, `update_item`, `delete_item`, `get_summary` (`ASSISTANT_DB_PATH`) |
+| `sql_analyst_tools.py` | `list_tables`, `describe_table`, `run_query` (strict read-only URI + 50-row cap) |
 
 ## Configuration (Ollama Default)
 
@@ -65,6 +71,7 @@ SLIMSTACK_CHAT_MODEL=phi4-mini
 TEMPERATURE=0.2
 MAX_ITERATIONS=6
 MEMORY_WINDOW=5
+ASSISTANT_DB_PATH=./assistant.db
 ```
 
 Any OpenAI-compatible endpoint works by overriding `SLIMSTACK_BASE_URL`, `OPENAI_API_KEY`, and `SLIMSTACK_CHAT_MODEL`.
